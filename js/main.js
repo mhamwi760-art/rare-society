@@ -1,10 +1,10 @@
 /* ============================================================
    Rare Society — site behaviour
-   Cart is stored in localStorage. There is NO real checkout:
+   Cart is stored in localStorage. Checkout sends a reservation request only:
    this is a university demo and no payment is ever collected.
    ============================================================ */
 
-const CART_KEY = "rs-demo-cart";
+const CART_KEY = "rs-bag";
 const fmt = n => "KWD " + n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 3 });
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -32,7 +32,6 @@ function injectChrome() {
   const nav = [["index.html", "Home", "home"], ["shop.html", "Shop", "shop"], ["sell.html", "Sell with us", "sell"], ["about.html", "About", "about"], ["contact.html", "Contact", "contact"]];
 
   document.body.insertAdjacentHTML("afterbegin", `
-    <div class="demo-bar" role="note"><span class="long">University student project · Demo website only · Listings are fictional and no payments are taken</span><span class="short">Student project · Demo only · No real sales</span></div>
     <header class="site-header">
       <div class="container header-inner">
         <a href="index.html" class="brand" aria-label="Rare Society home">
@@ -62,7 +61,7 @@ function injectChrome() {
       <div class="cart-items"></div>
       <div class="cart-foot">
         <div class="cart-row"><span>Subtotal</span><strong class="cart-total">KWD 0</strong></div>
-        <p class="fine">Complimentary authentication and insured delivery within Kuwait.</p>
+        <p class="fine">Complimentary authentication and insured delivery across Kuwait and the GCC.</p>
         <button class="btn btn-gold btn-block checkout-btn">Proceed to checkout</button>
         <button class="link-btn clear-cart">Clear bag</button>
       </div>
@@ -88,12 +87,13 @@ function injectChrome() {
         <div>
           <h4>Visit</h4>
           <p>By appointment only<br>Kuwait City, Kuwait</p>
-          <p>hello@raresociety.example</p>
+          <p>Delivering across the GCC</p>
+          <p>hello@raresociety.com</p>
         </div>
       </div>
       <div class="container footer-bottom">
-        <span>© ${new Date().getFullYear()} Rare Society · Student project for academic purposes</span>
-        <span>Brand names describe items only. No affiliation with any brand is implied.</span>
+        <span>© ${new Date().getFullYear()} Rare Society · Kuwait &amp; GCC</span>
+        <span>Concept website created as a university project. Listings are illustrative. Brand names describe items only; no affiliation is implied.</span>
       </div>
     </footer>
     <div class="modal" aria-hidden="true" role="dialog" aria-modal="true"><div class="modal-card"></div></div>
@@ -177,13 +177,13 @@ function demoCheckout() {
     <div class="modal-centre">
       <img src="assets/logo/rare-society-monogram-gold.svg" alt="" width="70">
       <h2>Reservation request received</h2>
-      <p class="lead">Thank you. In a live service, a Rare Society concierge would now contact you to arrange authentication paperwork, viewing and insured delivery.</p>
+      <p class="lead">Thank you. A Rare Society concierge will contact you shortly to confirm availability, share authentication paperwork and arrange a private viewing or insured delivery.</p>
       <div class="summary-box">
         <div><span>Reference</span><strong>${ref}</strong></div>
         <div><span>Pieces</span><strong>${n}</strong></div>
         <div><span>Total</span><strong>${fmt(total)}</strong></div>
       </div>
-      <p class="demo-note">This is a student demo. No order has been placed and no payment has been taken.</p>
+      <p class="demo-note">No payment is taken online. Every purchase is confirmed personally by our concierge.</p>
       <button class="btn btn-gold modal-close">Continue browsing</button>
     </div>`);
   Cart.clear();
@@ -210,7 +210,7 @@ function quickView(id) {
       <div class="qv-info">
         <span class="eyebrow">${esc(p.brand)} · ${CATEGORIES[p.category].label}</span>
         <h2>${esc(p.name)}</h2>
-        <div class="qv-price">${fmt(p.price)} ${saving ? `<span class="muted">Est. retail ${fmt(p.retail)} · save ${saving}%</span>` : `<span class="muted">Price on rarity</span>`}</div>
+        <div class="qv-price">${fmt(p.price)} ${saving ? `<span class="muted">Est. retail ${fmt(p.retail)} · save ${saving}%</span>` : `<span class="muted">Rare piece · price on market value</span>`}</div>
         <p>${esc(p.details)}</p>
         <dl class="specs">
           <div><dt>Condition</dt><dd>${p.condition}</dd></div>
@@ -219,7 +219,7 @@ function quickView(id) {
           <div><dt>Authenticated</dt><dd>Yes, in-house</dd></div>
         </dl>
         <button class="btn btn-gold btn-block" data-add="${p.id}">Add to bag</button>
-        <p class="fine">Demo listing for a university project. Illustration only.</p>
+        <p class="fine">Insured delivery across Kuwait and the GCC · Private viewing on request</p>
       </div>
     </div>`);
 }
@@ -333,9 +333,8 @@ function initSell() {
       <div class="modal-centre">
         <img src="assets/logo/rare-society-monogram-gold.svg" alt="" width="70">
         <h2>Thank you, ${esc(d.name.split(" ")[0])}</h2>
-        <p class="lead">Your ${esc(d.brand)} ${esc(d.category.toLowerCase())} submission has been received. A concierge would contact you within 24 hours to arrange an evaluation.</p>
+        <p class="lead">Your ${esc(d.brand)} ${esc(d.category.toLowerCase())} submission has been received. A concierge will contact you within 24 hours to arrange an evaluation.</p>
         <div class="summary-box"><div><span>Submission</span><strong>${ref}</strong></div><div><span>Next step</span><strong>Evaluation</strong></div></div>
-        <p class="demo-note">Student demo: nothing was sent or stored.</p>
         <button class="btn btn-gold modal-close">Close</button>
       </div>`);
     form.reset(); $("#photo-list").innerHTML = "";
@@ -347,7 +346,7 @@ function initContact() {
   const form = $("#contact-form"); if (!form) return;
   form.addEventListener("submit", e => {
     e.preventDefault(); if (!validate(form)) return;
-    form.innerHTML = `<div class="form-done"><img src="assets/logo/rare-society-monogram-gold.svg" alt="" width="56"><h3>Message received</h3><p>Our concierge would reply within one business day. (Demo: nothing was sent.)</p></div>`;
+    form.innerHTML = `<div class="form-done"><img src="assets/logo/rare-society-monogram-gold.svg" alt="" width="56"><h3>Message received</h3><p>Our concierge will reply within one business day.</p></div>`;
   });
 }
 

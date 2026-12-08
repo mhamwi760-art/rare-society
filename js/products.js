@@ -54,7 +54,14 @@ const CATEGORIES = {
 function productArt(p) {
   const a = p.art, c = a.color, hw = a.hw, id = p.id;
   const light = isLight(c);
-  const bg = light ? ["#2a2622", "#141210"] : ["#f3eee4", "#e3dbcb"];
+  const PALETTE = {
+    handbags:    { soft: ["#f7e9e2", "#e9cdbf"], deep: ["#5a1d2a", "#2c0c14"] },
+    watches:     { soft: ["#eef1f4", "#cdd6de"], deep: ["#1d3150", "#0c1729"] },
+    jewellery:   { soft: ["#eaf0e6", "#c9d8c6"], deep: ["#165244", "#09281f"] },
+    accessories: { soft: ["#f8edd6", "#e8d2a5"], deep: ["#3a2a1c", "#170f09"] }
+  };
+  const tone = PALETTE[p.category] || PALETTE.handbags;
+  const bg = light ? tone.deep : tone.soft;
   const stroke = light ? "rgba(0,0,0,.18)" : "rgba(255,255,255,.08)";
   const shade = `url(#sh-${id})`;
   let body = "";

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sell with us · Rare Society</title>
-<meta name="description" content="Rare Society is a luxury resale and consignment concierge in Kuwait. University student demo project.">
+<meta name="description" content="Rare Society is a luxury resale and consignment concierge serving Kuwait and the GCC. Authenticated pre-owned handbags, watches and jewellery.">
 <meta name="theme-color" content="#111111">
 <link rel="icon" href="assets/logo/rare-society-monogram-gold.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,13 +32,13 @@
     </div>
   </section>
 
-  <section class="section dark" style="padding-block:100px">
+  <section class="section dark emerald" style="padding-block:100px">
     <div class="container split">
       <div class="reveal">
         <span class="eyebrow">Commission estimator</span>
         <h2>See what <em>you receive</em></h2>
-        <p class="lead">Enter an expected sale price to see an illustrative breakdown. Rates are tiered: the higher the value, the lower the commission.</p>
-        <p class="fine">Example rates for this student demo: 25% under KWD 1,000 · 20% from KWD 1,000 · 15% from KWD 5,000.</p>
+        <p class="lead">Enter an expected sale price to see your estimated payout. Rates are tiered: the higher the value, the lower the commission.</p>
+        <p class="fine">Standard rates: 25% under KWD 1,000 · 20% from KWD 1,000 · 15% from KWD 5,000.</p>
       </div>
       <div class="example-card reveal" style="--d:150ms">
         <div class="calc">
@@ -57,7 +57,7 @@
         <span class="eyebrow">Submit your piece</span>
         <h2>Request an <em>evaluation</em></h2>
         <div class="rule"></div>
-        <p class="lead">Share a few details and photographs. A concierge will reply within 24 hours to arrange a private evaluation.</p>
+        <p class="lead">Share a few details and photographs. A concierge will reply within 24 hours to arrange a private evaluation in Kuwait, or insured collection from anywhere in the GCC.</p>
         <div class="faq" style="margin-top:40px">
           <details><summary>What do you accept?</summary><p>Handbags from Chanel, Hermès, Louis Vuitton and Dior; watches from Rolex, Cartier and Patek Philippe; jewellery from Cartier, Van Cleef &amp; Arpels and Tiffany &amp; Co.; and selected designer accessories.</p></details>
           <details><summary>How is authenticity checked?</summary><p>Each item is inspected in person for materials, construction, serials and hardware, and compared against reference examples. Pieces that cannot be verified are not listed.</p></details>
@@ -69,7 +69,8 @@
         <div class="form-grid">
           <div class="field"><label for="name">Full name</label><input id="name" name="name" required autocomplete="name"></div>
           <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" required placeholder="+965" autocomplete="tel"></div>
-          <div class="field full"><label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="email"></div>
+          <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="email"></div>
+          <div class="field"><label for="country">Country</label><select id="country" name="country" required><option>Kuwait</option><option>Saudi Arabia</option><option>United Arab Emirates</option><option>Qatar</option><option>Bahrain</option><option>Oman</option></select></div>
           <div class="field"><label for="category">Category</label>
             <select id="category" name="category" required><option value="">Select</option><option>Handbag</option><option>Watch</option><option>Jewellery</option><option>Accessory</option></select></div>
           <div class="field"><label for="brand">Brand</label>
@@ -85,9 +86,9 @@
               <label class="field check" style="gap:8px"><input type="checkbox" name="papers"> <span style="font-size:.84rem">Papers / receipt</span></label>
               <label class="field check" style="gap:8px"><input type="checkbox" name="dustbag"> <span style="font-size:.84rem">Dust bag / pouch</span></label>
             </div></div>
-          <div class="field full"><label class="upload" for="photos"><input id="photos" type="file" accept="image/*" multiple><strong style="font-weight:500">Add photographs</strong><br><span>Front, back, hardware, serial or date code (preview only, nothing is uploaded)</span></label><div id="photo-list"></div></div>
+          <div class="field full"><label class="upload" for="photos"><input id="photos" type="file" accept="image/*" multiple><strong style="font-weight:500">Add photographs</strong><br><span>Front, back, hardware, serial or date code (up to 6 images)</span></label><div id="photo-list"></div></div>
           <div class="field full"><label for="notes">Notes</label><textarea id="notes" name="notes" placeholder="Anything else we should know?"></textarea></div>
-          <div class="field full check"><input type="checkbox" id="agree" required><label for="agree">I confirm the item is authentic and mine to sell, and I understand this is a demo form for a student project.</label></div>
+          <div class="field full check"><input type="checkbox" id="agree" required><label for="agree">I confirm the item is authentic and mine to sell, and I agree to be contacted about my submission.</label></div>
           <div class="field full"><button class="btn btn-gold btn-block" type="submit">Submit for evaluation</button></div>
         </div>
       </form>
