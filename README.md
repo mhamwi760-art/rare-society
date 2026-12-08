@@ -20,6 +20,7 @@ Built with plain **HTML, CSS and JavaScript** (no frameworks, no build step).
 - Shopping bag drawer stored in `localStorage` (persists across pages and tabs); each piece is one of a kind
 - Demo checkout that shows a reservation summary and clearly states no payment was taken
 - Scroll reveal animations, parallax hero, animated counters, marquee, smooth hover states
+- Dark mode toggle (remembered), compare up to 3 pieces side by side, GCC currency switcher
 - Responsive down to small phones, keyboard friendly (Esc closes drawers and dialogs), reduced-motion support
 
 ## Files

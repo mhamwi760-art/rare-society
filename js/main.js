@@ -59,6 +59,10 @@ function injectChrome() {
         </nav>
         <div class="header-actions">
           ${currencySelect()}
+          <button class="icon-btn theme-btn" aria-label="Switch to dark mode" title="Dark mode">
+            <svg class="i-moon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+            <svg class="i-sun" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          </button>
           <button class="icon-btn cart-btn" aria-label="Open shopping bag">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5 8h14l-1 13H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
             <span class="cart-count">0</span>
@@ -117,6 +121,7 @@ function injectChrome() {
   `);
 
   $(".cart-btn").addEventListener("click", openCart);
+  $(".theme-btn").addEventListener("click", toggleTheme); syncThemeBtn();
   $$(".cur-select").forEach(s => s.addEventListener("change", e => setCurrency(e.target.value)));
   $(".cart-close").addEventListener("click", closeAll);
   $(".scrim").addEventListener("click", closeAll);
@@ -136,6 +141,8 @@ function injectChrome() {
     if (add) { e.preventDefault(); Cart.add(add.dataset.add, add); }
     const view = e.target.closest("[data-view]");
     if (view && !add) { e.preventDefault(); quickView(view.dataset.view); }
+    const cmp = e.target.closest("[data-compare]");
+    if (cmp) { e.preventDefault(); e.stopPropagation(); Compare.toggle(cmp.dataset.compare); return; }
     const rm = e.target.closest("[data-remove]");
     if (rm) Cart.remove(rm.dataset.remove);
   });
@@ -296,6 +303,7 @@ function quickView(id) {
           <div><dt>Authenticated</dt><dd>Yes, in-house</dd></div>
         </dl>
         ${Cart.items.includes(p.id) ? `<button class="btn btn-gold btn-block added" data-add="${p.id}">In your bag</button>` : `<button class="btn btn-gold btn-block" data-add="${p.id}">Add to bag</button>`}
+        <button class="btn btn-outline btn-block qv-cmp${Compare.has(p.id) ? " on" : ""}" data-compare="${p.id}" style="margin-top:10px">${Compare.has(p.id) ? "Remove from compare" : "Add to compare"}</button>
         <p class="fine">Insured delivery across Kuwait and the GCC · Private viewing on request</p>
       </div>
     </div>`);
@@ -309,6 +317,7 @@ function cardHTML(p, i = 0) {
       <span class="badge">${p.condition}</span>
       <span class="quick">Quick view</span>
     </a>
+    <button class="cmp-btn${Compare.has(p.id) ? " on" : ""}" data-compare="${p.id}" aria-pressed="${Compare.has(p.id)}" title="Compare"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 4v16M17 4v16M3 8h8M13 16h8"/></svg><span>Compare</span></button>
     <div class="card-body">
       <span class="eyebrow">${esc(p.brand)}</span>
       <h3><a href="#" data-view="${p.id}">${esc(p.name)}</a></h3>
@@ -455,10 +464,97 @@ function parallax() {
   window.addEventListener("scroll", () => requestAnimationFrame(run), { passive: true });
 }
 
+/* ---------------- Dark mode ---------------- */
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.classList.add("theme-anim");
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("rs-theme", next); } catch (e) {}
+  syncThemeBtn();
+  setTimeout(() => document.documentElement.classList.remove("theme-anim"), 700);
+}
+function syncThemeBtn() {
+  const dark = document.documentElement.dataset.theme === "dark", b = $(".theme-btn");
+  if (!b) return;
+  b.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+  b.title = dark ? "Light mode" : "Dark mode";
+}
+
+/* ---------------- Compare ---------------- */
+const CMP_KEY = "rs-compare", CMP_MAX = 3;
+const Compare = {
+  ids: (() => { try { return JSON.parse(localStorage.getItem(CMP_KEY) || "[]").filter(id => byId(id)); } catch (e) { return []; } })(),
+  has(id) { return this.ids.includes(id); },
+  save() { try { localStorage.setItem(CMP_KEY, JSON.stringify(this.ids)); } catch (e) {} renderCompareBar(); syncCompareButtons(); },
+  toggle(id) {
+    if (this.has(id)) { this.ids = this.ids.filter(i => i !== id); }
+    else {
+      if (this.ids.length >= CMP_MAX) { toast(`You can compare up to ${CMP_MAX} pieces. Remove one first.`); pulseBar(); return; }
+      this.ids.push(id); pulseBar();
+    }
+    this.save();
+    if ($(".modal.open .cmp-table")) { this.ids.length ? openCompare() : closeModal(); }
+  },
+  clear() { this.ids = []; this.save(); }
+};
+function syncCompareButtons() {
+  $$("[data-compare]").forEach(b => {
+    const on = Compare.has(b.dataset.compare);
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+    if (b.classList.contains("qv-cmp")) b.textContent = on ? "Remove from compare" : "Add to compare";
+  });
+}
+function pulseBar() { const b = $(".cmp-bar"); if (!b) return; b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); }
+function renderCompareBar() {
+  let bar = $(".cmp-bar");
+  if (!bar) {
+    document.body.insertAdjacentHTML("beforeend", `<div class="cmp-bar" role="region" aria-label="Compare"><div class="cmp-slots"></div><div class="cmp-actions"><span class="cmp-label"></span><button class="btn btn-gold cmp-go">Compare</button><button class="link-btn cmp-clear">Clear</button></div></div>`);
+    bar = $(".cmp-bar");
+    $(".cmp-go", bar).addEventListener("click", openCompare);
+    $(".cmp-clear", bar).addEventListener("click", () => Compare.clear());
+  }
+  const n = Compare.ids.length;
+  bar.classList.toggle("show", n > 0);
+  document.body.classList.toggle("has-cmp", n > 0);
+  $(".cmp-label", bar).textContent = n < 2 ? "Pick at least 2 pieces" : `${n} pieces selected`;
+  $(".cmp-go", bar).disabled = n < 2;
+  $(".cmp-slots", bar).innerHTML = [...Array(CMP_MAX)].map((_, i) => {
+    const p = byId(Compare.ids[i]);
+    return p ? `<div class="cmp-slot filled"><img src="${imgUrl(p, 120, 120)}" alt=""><div><span class="eyebrow">${esc(p.brand)}</span><p>${esc(p.name)}</p></div><button class="cmp-x" data-compare="${p.id}" aria-label="Remove ${esc(p.name)} from compare">✕</button></div>`
+             : `<div class="cmp-slot cmp-empty"><span>+</span> Add a piece</div>`;
+  }).join("");
+}
+function openCompare() {
+  const items = Compare.ids.map(byId).filter(Boolean);
+  if (items.length < 2) return;
+  const best = Math.min(...items.map(p => p.price));
+  const row = (label, fn) => `<tr><th scope="row">${label}</th>${items.map(p => `<td>${fn(p)}</td>`).join("")}</tr>`;
+  openModal(`
+    <button class="modal-close icon-btn" aria-label="Close">✕</button>
+    <div class="cmp-wrap">
+      <span class="eyebrow">Side by side</span>
+      <h2>Compare pieces</h2>
+      <div class="scroll"><table class="cmp-table" style="--n:${items.length}">
+        <thead><tr><th></th>${items.map(p => `<th scope="col"><div class="cmp-img">${productArt(p, 500, 540)}</div><span class="eyebrow">${esc(p.brand)}</span><h3>${esc(p.name)}</h3><button class="link-btn" data-compare="${p.id}">Remove</button></th>`).join("")}</tr></thead>
+        <tbody>
+          ${row("Price", p => `<strong class="cmp-price">${money(p.price)}</strong>${p.price === best ? ` <span class="cmp-tag">Best price</span>` : ""}`)}
+          ${row("Est. retail", p => p.retail ? money(p.retail) : "Not available")}
+          ${row("You save", p => p.retail ? `${Math.round((1 - p.price / p.retail) * 100)}%` : "–")}
+          ${row("Category", p => CATEGORIES[p.category].label)}
+          ${row("Condition", p => p.condition)}
+          ${row("Year", p => p.year)}
+          ${row("Details", p => `<span class="cmp-details">${esc(p.details)}</span>`)}
+          ${row("Reference", p => p.id.toUpperCase())}
+          <tr><th></th>${items.map(p => `<td>${Cart.items.includes(p.id) ? `<button class="btn btn-gold btn-block added" data-add="${p.id}">In your bag</button>` : `<button class="btn btn-gold btn-block" data-add="${p.id}">Add to bag</button>`}</td>`).join("")}</tr>
+        </tbody>
+      </table></div>
+    </div>`);
+}
+
 /* ---------------- Boot ---------------- */
 document.addEventListener("DOMContentLoaded", () => {
   injectChrome();
-  renderCart();
+  renderCart(); renderCompareBar();
   initHome(); initShop(); initSell(); initContact();
   observeReveals(); parallax();
   requestAnimationFrame(() => document.body.classList.add("loaded"));
