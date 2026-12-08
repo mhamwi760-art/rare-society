@@ -7,7 +7,7 @@
 
 const PRODUCTS = [
   // ---------- Handbags ----------
-  { id: "rs-101", brand: "Chanel", name: "Quilted Flap with Pearl Chain", category: "handbags", price: 2450, retail: 3350, condition: "Excellent", year: 2021, details: "Black quilted lambskin with pearl-and-chain strap and silver-tone hardware. Dust bag and authenticity card included.", img: "1762610685343-c3b059026121", featured: true },
+  { id: "rs-101", brand: "Chanel", name: "Gabrielle Hobo, Beige & Black", category: "handbags", price: 2450, retail: 3350, condition: "Excellent", year: 2021, details: "Beige quilted calfskin with black trim and a double chain strap in mixed-tone metal. Dust bag and authenticity card included.", img: "1586413595198-1840407316e9", featured: true },
   { id: "rs-102", brand: "Chanel", name: "Classic Flap Medium, Black", category: "handbags", price: 2650, retail: 3350, condition: "Very Good", year: 2019, details: "Black leather with turn-lock closure. Light wear to corners, structure excellent.", img: "1590739225287-bd31519780c3" },
   { id: "rs-103", brand: "Chanel", name: "Quilted Tote with Charm", category: "handbags", price: 1850, retail: 2400, condition: "Excellent", year: 2022, details: "Beige quilted leather with gold-tone chain handles and signature charm.", img: "1758171692659-024183c2c272" },
   { id: "rs-104", brand: "Hermès", name: "Kelly 25, Rouge", category: "handbags", price: 7900, retail: null, condition: "Pristine", year: 2022, details: "Rouge leather with gold hardware. Lock, keys, clochette and shoulder strap. Full set.", img: "1584917865442-de89df76afd3", featured: true },
@@ -58,6 +58,10 @@ const CATEGORIES = {
 /* Photo for a product, served from the Unsplash CDN at the size needed. */
 function imgUrl(p, w = 700, h = 760) {
   return `https://images.unsplash.com/photo-${p.img}?w=${w}&h=${h}&fit=crop&crop=entropy&auto=format&q=72`;
+}
+/* Whole photo, uncropped, for the full-screen zoom viewer. */
+function imgFull(p, w = 1600) {
+  return `https://images.unsplash.com/photo-${p.img}?w=${w}&fit=max&auto=format&q=80`;
 }
 function productArt(p, w = 700, h = 760, sizes = "(max-width: 560px) 50vw, (max-width: 1080px) 50vw, 25vw") {
   const r = h / w, set = [360, 560, 760].filter(x => x <= w * 1.1).map(x => `${imgUrl(p, x, Math.round(x * r))} ${x}w`).join(", ");

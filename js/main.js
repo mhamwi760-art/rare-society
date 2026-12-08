@@ -58,7 +58,7 @@ function injectChrome() {
           ${nav.map(([h, l, k]) => `<a href="${h}" class="${k === page ? "active" : ""}">${l}</a>`).join("")}
         </nav>
         <div class="header-actions">
-          ${currencySelect()}
+          ${currencySelect("cur-head")}
           <button class="icon-btn theme-btn" aria-label="Switch to dark mode" title="Dark mode">
             <svg class="i-moon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
             <svg class="i-sun" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -74,8 +74,11 @@ function injectChrome() {
       </div>
     </header>
     <div class="mobile-nav" aria-hidden="true">
-      ${nav.map(([h, l]) => `<a href="${h}">${l}</a>`).join("")}
-      ${currencySelect("cur-mobile")}
+      <nav class="m-links">${nav.map(([h, l, k]) => `<a href="${h}" class="${k === page ? "active" : ""}">${l}</a>`).join("")}</nav>
+      <div class="m-tools">
+        ${currencySelect("cur-mobile")}
+        <button class="m-theme" type="button"><span class="t-dark">Dark mode</span><span class="t-light">Light mode</span></button>
+      </div>
     </div>
     <aside class="cart-drawer" aria-label="Shopping bag" aria-hidden="true">
       <div class="cart-head"><h3>Your Bag</h3><button class="icon-btn cart-close" aria-label="Close bag">✕</button></div>
@@ -121,7 +124,7 @@ function injectChrome() {
   `);
 
   $(".cart-btn").addEventListener("click", openCart);
-  $(".theme-btn").addEventListener("click", toggleTheme); syncThemeBtn();
+  $$(".theme-btn, .m-theme").forEach(b => b.addEventListener("click", toggleTheme)); syncThemeBtn();
   $$(".cur-select").forEach(s => s.addEventListener("change", e => setCurrency(e.target.value)));
   $(".cart-close").addEventListener("click", closeAll);
   $(".scrim").addEventListener("click", closeAll);
@@ -129,7 +132,8 @@ function injectChrome() {
   $(".checkout-btn").addEventListener("click", demoCheckout);
   $(".menu-btn").addEventListener("click", toggleMenu);
   $(".modal").addEventListener("click", e => { if (e.target.classList.contains("modal") || e.target.closest(".modal-close")) closeModal(); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") { closeAll(); closeModal(); } });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { if (Lightbox.el?.classList.contains("open")) Lightbox.close(); else { closeAll(); closeModal(); } } });
+  $$(".mobile-nav a").forEach(a => a.addEventListener("click", closeAll));
 
   const header = $(".site-header");
   const onScroll = () => header.classList.toggle("scrolled", window.scrollY > 40);
@@ -145,6 +149,8 @@ function injectChrome() {
     if (cmp) { e.preventDefault(); e.stopPropagation(); Compare.toggle(cmp.dataset.compare); return; }
     const rm = e.target.closest("[data-remove]");
     if (rm) Cart.remove(rm.dataset.remove);
+    const lb = e.target.closest("[data-lightbox]");
+    if (lb) { e.preventDefault(); Lightbox.open(lb.dataset.lightbox); }
   });
 }
 
@@ -274,8 +280,9 @@ function demoCheckout() {
 }
 
 /* ---------------- Modal / quick view ---------------- */
-function openModal(html) {
-  const m = $(".modal"); $(".modal-card", m).innerHTML = html;
+function openModal(html, cls = "") {
+  const m = $(".modal"), card = $(".modal-card", m);
+  card.className = "modal-card " + cls; card.innerHTML = html; card.scrollTop = 0;
   m.classList.add("open"); m.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
 }
@@ -290,7 +297,7 @@ function quickView(id) {
   openModal(`
     <button class="modal-close icon-btn" aria-label="Close">✕</button>
     <div class="qv">
-      <div class="qv-art" data-zoom="${p.id}">${productArt(p, 900, 1000, "(max-width: 860px) 100vw, 50vw")}<span class="zoom-hint"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg>Tap to zoom</span></div>
+      <button class="qv-art" data-lightbox="${p.id}" aria-label="Zoom photo">${productArt(p, 900, 1000, "(max-width: 860px) 100vw, 50vw")}<span class="zoom-hint">${ICON.zoom}Tap to zoom</span></button>
       <div class="qv-info">
         <span class="eyebrow">${esc(p.brand)} · ${CATEGORIES[p.category].label}</span>
         <h2>${esc(p.name)}</h2>
@@ -304,26 +311,34 @@ function quickView(id) {
         </dl>
         ${Cart.items.includes(p.id) ? `<button class="btn btn-gold btn-block added" data-add="${p.id}">In your bag</button>` : `<button class="btn btn-gold btn-block" data-add="${p.id}">Add to bag</button>`}
         <button class="btn btn-outline btn-block qv-cmp${Compare.has(p.id) ? " on" : ""}" data-compare="${p.id}" style="margin-top:10px">${Compare.has(p.id) ? "Remove from compare" : "Add to compare"}</button>
-        <p class="fine">Insured delivery across Kuwait and the GCC · Private viewing on request</p>
+        <a class="qv-more" href="product.html?id=${p.id}">View full details <span aria-hidden="true">→</span></a>
       </div>
-    </div>`);
+    </div>`, "qv-card");
 }
 
 /* ---------------- Product cards ---------------- */
+const ICON = {
+  zoom: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg>`,
+  eye: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>`,
+  cmp: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7 4v16M17 4v16M3 8h8M13 16h8"/></svg>`,
+  check: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`
+};
+const cmpInner = on => on ? `${ICON.check}<span>Comparing</span>` : `${ICON.cmp}<span>Compare</span>`;
 function cardHTML(p, i = 0) {
+  const inBag = Cart.items.includes(p.id), on = Compare.has(p.id);
   return `<article class="product-card reveal" style="--d:${(i % 4) * 80}ms">
-    <a href="#" class="card-media" data-view="${p.id}" aria-label="View ${esc(p.brand)} ${esc(p.name)}">
+    <a href="product.html?id=${p.id}" class="card-media" aria-label="${esc(p.brand)} ${esc(p.name)}">
       ${productArt(p)}
       <span class="badge">${p.condition}</span>
-      <span class="quick">Quick view</span>
     </a>
-    <button class="cmp-btn${Compare.has(p.id) ? " on" : ""}" data-compare="${p.id}" aria-pressed="${Compare.has(p.id)}" title="Compare"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 4v16M17 4v16M3 8h8M13 16h8"/></svg><span>Compare</span></button>
+    <button class="qv-btn" data-view="${p.id}" aria-label="Quick view ${esc(p.name)}">${ICON.eye}<span>Quick view</span></button>
     <div class="card-body">
       <span class="eyebrow">${esc(p.brand)}</span>
-      <h3><a href="#" data-view="${p.id}">${esc(p.name)}</a></h3>
-      <div class="card-foot">
-        <span class="price">${money(p.price)}</span>
-        <button class="add-btn${Cart.items.includes(p.id) ? " added" : ""}" data-add="${p.id}" aria-label="Add ${esc(p.name)} to bag">${Cart.items.includes(p.id) ? `<span class="tick">✓</span> In your bag` : "Add to bag"}</button>
+      <h3><a href="product.html?id=${p.id}">${esc(p.name)}</a></h3>
+      <span class="price">${money(p.price)}</span>
+      <div class="card-actions">
+        <button class="add-btn${inBag ? " added" : ""}" data-add="${p.id}" aria-label="Add ${esc(p.name)} to bag">${inBag ? `<span class="tick">✓</span> In your bag` : "Add to bag"}</button>
+        <button class="cmp-btn${on ? " on" : ""}" data-compare="${p.id}" aria-pressed="${on}" title="Compare">${cmpInner(on)}</button>
       </div>
     </div>
   </article>`;
@@ -502,6 +517,7 @@ function syncCompareButtons() {
     const on = Compare.has(b.dataset.compare);
     b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
     if (b.classList.contains("qv-cmp")) b.textContent = on ? "Remove from compare" : "Add to compare";
+    if (b.classList.contains("cmp-btn")) b.innerHTML = cmpInner(on);
   });
 }
 function pulseBar() { const b = $(".cmp-bar"); if (!b) return; b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); }
@@ -515,72 +531,215 @@ function renderCompareBar() {
   }
   const n = Compare.ids.length;
   bar.classList.toggle("show", n > 0);
+  bar.classList.toggle("ready", n > 1);
   document.body.classList.toggle("has-cmp", n > 0);
-  $(".cmp-label", bar).textContent = n < 2 ? "Pick at least 2 pieces" : `${n} pieces selected`;
+  $(".cmp-label", bar).textContent = n < 2 ? "Pick one more piece" : `${n} of ${CMP_MAX} selected`;
   $(".cmp-go", bar).disabled = n < 2;
+  $(".cmp-go", bar).textContent = n < 2 ? "Compare" : `Compare ${n}`;
   $(".cmp-slots", bar).innerHTML = [...Array(CMP_MAX)].map((_, i) => {
     const p = byId(Compare.ids[i]);
     return p ? `<div class="cmp-slot filled"><img src="${imgUrl(p, 120, 120)}" alt=""><div><span class="eyebrow">${esc(p.brand)}</span><p>${esc(p.name)}</p></div><button class="cmp-x" data-compare="${p.id}" aria-label="Remove ${esc(p.name)} from compare">✕</button></div>`
-             : `<div class="cmp-slot cmp-empty"><span>+</span> Add a piece</div>`;
+             : `<div class="cmp-slot cmp-empty"><span>+</span><i>Add a piece</i></div>`;
   }).join("");
 }
 function openCompare() {
   const items = Compare.ids.map(byId).filter(Boolean);
   if (items.length < 2) return;
   const best = Math.min(...items.map(p => p.price));
-  const row = (label, fn) => `<tr><th scope="row">${label}</th>${items.map(p => `<td>${fn(p)}</td>`).join("")}</tr>`;
+  const row = (label, fn, cls = "") => `<div class="cmp-row ${cls}"><div class="cmp-lab">${label}</div>${items.map(p => `<div class="cmp-cell">${fn(p)}</div>`).join("")}</div>`;
   openModal(`
-    <button class="modal-close icon-btn" aria-label="Close">✕</button>
-    <div class="cmp-wrap">
-      <span class="eyebrow">Side by side</span>
-      <h2>Compare pieces</h2>
-      <div class="scroll"><table class="cmp-table" style="--n:${items.length}">
-        <thead><tr><th></th>${items.map(p => `<th scope="col"><div class="cmp-img">${productArt(p, 500, 540, "220px")}</div><span class="eyebrow">${esc(p.brand)}</span><h3>${esc(p.name)}</h3><button class="link-btn" data-compare="${p.id}">Remove</button></th>`).join("")}</tr></thead>
-        <tbody>
-          ${row("Price", p => `<strong class="cmp-price">${money(p.price)}</strong>${p.price === best ? ` <span class="cmp-tag">Best price</span>` : ""}`)}
-          ${row("Est. retail", p => p.retail ? money(p.retail) : "Not available")}
-          ${row("You save", p => p.retail ? `${Math.round((1 - p.price / p.retail) * 100)}%` : "–")}
-          ${row("Category", p => CATEGORIES[p.category].label)}
-          ${row("Condition", p => p.condition)}
-          ${row("Year", p => p.year)}
-          ${row("Details", p => `<span class="cmp-details">${esc(p.details)}</span>`)}
-          ${row("Reference", p => p.id.toUpperCase())}
-          <tr><th></th>${items.map(p => `<td>${Cart.items.includes(p.id) ? `<button class="btn btn-gold btn-block added" data-add="${p.id}">In your bag</button>` : `<button class="btn btn-gold btn-block" data-add="${p.id}">Add to bag</button>`}</td>`).join("")}</tr>
-        </tbody>
-      </table></div>
-    </div>`);
+    <div class="cmp-top">
+      <div><span class="eyebrow">Side by side</span><h2>Compare pieces</h2></div>
+      <button class="modal-close icon-btn" aria-label="Close">✕</button>
+    </div>
+    <div class="cmp-wrap" style="--n:${items.length}">
+      <div class="cmp-row cmp-heads"><div class="cmp-lab"></div>${items.map(p => `<div class="cmp-cell">
+        <a class="cmp-img" href="product.html?id=${p.id}">${productArt(p, 500, 540, "(max-width: 760px) 33vw, 240px")}</a>
+        <button class="cmp-rm" data-compare="${p.id}" aria-label="Remove ${esc(p.name)}">✕</button>
+        <span class="eyebrow">${esc(p.brand)}</span><h3><a href="product.html?id=${p.id}">${esc(p.name)}</a></h3></div>`).join("")}</div>
+      <div class="cmp-row cmp-sticky">${items.map(p => `<div class="cmp-cell"><img src="${imgUrl(p, 80, 80)}" alt=""><span>${esc(p.brand)}</span></div>`).join("")}</div>
+      ${row("Price", p => `<strong class="cmp-price">${money(p.price)}</strong>${p.price === best ? `<span class="cmp-tag">Best price</span>` : ""}`, "hl")}
+      ${row("Est. retail", p => p.retail ? money(p.retail) : "Not available")}
+      ${row("You save", p => p.retail ? `${Math.round((1 - p.price / p.retail) * 100)}%` : "–")}
+      ${row("Condition", p => p.condition)}
+      ${row("Year", p => p.year)}
+      ${row("Category", p => CATEGORIES[p.category].label)}
+      ${row("Details", p => `<span class="cmp-details">${esc(p.details)}</span>`)}
+      ${row("", p => Cart.items.includes(p.id) ? `<button class="btn btn-gold btn-block added" data-add="${p.id}">In bag</button>` : `<button class="btn btn-gold btn-block" data-add="${p.id}">Add to bag</button>`, "cmp-buy")}
+      ${items.length < CMP_MAX ? `<p class="cmp-more"><a href="shop.html" class="text-link">Add another piece</a></p>` : ""}
+    </div>`, "cmp-card");
 }
 
-/* ---------------- Photo zoom (quick view) ---------------- */
-function initZoom() {
-  const setOrigin = (box, x, y) => {
-    const r = box.getBoundingClientRect(), img = box.querySelector("img");
-    img.style.transformOrigin = `${Math.max(0, Math.min(100, (x - r.left) / r.width * 100))}% ${Math.max(0, Math.min(100, (y - r.top) / r.height * 100))}%`;
-  };
-  const sharpen = box => {
-    const img = box.querySelector("img"), p = byId(box.dataset.zoom);
-    if (p && !img.dataset.hi) { img.dataset.hi = 1; img.srcset = ""; img.src = imgUrl(p, 1600, 1780); }
-  };
-  document.addEventListener("click", e => {
-    const box = e.target.closest(".qv-art"); if (!box) return;
-    const on = box.classList.toggle("zoomed");
-    if (on) { sharpen(box); setOrigin(box, e.clientX, e.clientY); }
-  });
-  document.addEventListener("mousemove", e => {
-    const box = e.target.closest(".qv-art.zoomed"); if (box) setOrigin(box, e.clientX, e.clientY);
-  });
-  document.addEventListener("touchmove", e => {
-    const box = e.target.closest(".qv-art.zoomed"); if (!box || e.touches.length > 1) return;
-    e.preventDefault(); setOrigin(box, e.touches[0].clientX, e.touches[0].clientY);
-  }, { passive: false });
+/* ---------------- Full-screen photo zoom ----------------
+   Pinch with two fingers, drag with one, double-tap to zoom in or out,
+   swipe down to close. With a mouse: click to zoom where you click,
+   drag to move, scroll wheel to zoom. */
+const Lightbox = {
+  el: null, s: 1, x: 0, y: 0, pts: new Map(),
+  build() {
+    document.body.insertAdjacentHTML("beforeend", `<div class="lb" aria-hidden="true" role="dialog" aria-label="Photo zoom">
+      <div class="lb-stage"><img class="lb-img" alt="" draggable="false"><span class="lb-spin"></span></div>
+      <div class="lb-top"><span class="lb-title"></span><button class="lb-btn lb-close" aria-label="Close">✕</button></div>
+      <div class="lb-bar"><button class="lb-btn lb-out" aria-label="Zoom out">−</button><span class="lb-hint">Pinch or double-tap to zoom</span><button class="lb-btn lb-in" aria-label="Zoom in">+</button></div>
+    </div>`);
+    this.el = $(".lb"); this.stage = $(".lb-stage", this.el); this.img = $(".lb-img", this.el);
+    $(".lb-close", this.el).onclick = () => this.close();
+    $(".lb-in", this.el).onclick = () => this.zoomAt(this.s * 1.6);
+    $(".lb-out", this.el).onclick = () => this.zoomAt(this.s / 1.6);
+    this.img.onload = () => { this.el.classList.add("ready"); this.fit(); };
+    const st = this.stage;
+    st.addEventListener("pointerdown", e => this.down(e));
+    st.addEventListener("pointermove", e => this.move(e));
+    ["pointerup", "pointercancel"].forEach(t => st.addEventListener(t, e => this.up(e)));
+    st.addEventListener("wheel", e => { e.preventDefault(); this.zoomAt(this.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY, false); }, { passive: false });
+    window.addEventListener("resize", () => { if (this.el.classList.contains("open")) this.fit(); });
+  },
+  open(id) {
+    const p = byId(id); if (!p) return;
+    if (!this.el) this.build();
+    this.el.classList.remove("ready", "zoomed");
+    $(".lb-title", this.el).textContent = `${p.brand} · ${p.name}`;
+    this.s = 1; this.x = 0; this.y = 0; this.pts.clear(); this.apply(false);
+    const want = Math.min(2000, Math.round(Math.max(innerWidth, innerHeight) * Math.min(2, devicePixelRatio || 1) * 1.3));
+    this.img.src = imgFull(p, want);
+    if (this.img.complete && this.img.naturalWidth) { this.el.classList.add("ready"); requestAnimationFrame(() => this.fit()); }
+    this.el.classList.add("open"); this.el.setAttribute("aria-hidden", "false");
+    document.documentElement.classList.add("lb-lock");
+  },
+  close() {
+    this.el.classList.remove("open"); this.el.setAttribute("aria-hidden", "true");
+    document.documentElement.classList.remove("lb-lock"); this.pts.clear();
+  },
+  fit() {
+    const r = this.stage.getBoundingClientRect(), iw = this.img.naturalWidth || 1, ih = this.img.naturalHeight || 1;
+    const k = Math.min(r.width / iw, r.height / ih);
+    this.img.style.width = iw * k + "px"; this.img.style.height = ih * k + "px";
+    this.clamp(); this.apply(false);
+  },
+  centre() { const r = this.stage.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width, r.height]; },
+  clamp() {
+    const [, , W, H] = this.centre();
+    const mx = Math.max(0, (this.img.offsetWidth * this.s - W) / 2), my = Math.max(0, (this.img.offsetHeight * this.s - H) / 2);
+    this.x = Math.max(-mx, Math.min(mx, this.x)); this.y = Math.max(-my, Math.min(my, this.y));
+  },
+  apply(anim = true) {
+    this.img.style.transition = anim ? "transform .3s cubic-bezier(.2,.7,.1,1)" : "none";
+    this.img.style.transform = `translate(${this.x}px, ${this.y}px) scale(${this.s})`;
+    this.el.classList.toggle("zoomed", this.s > 1.01);
+  },
+  zoomAt(ns, cx, cy, anim = true) {
+    const [ox, oy] = this.centre();
+    if (cx == null) { cx = ox; cy = oy; }
+    ns = Math.max(1, Math.min(5, ns));
+    const fx = cx - ox, fy = cy - oy;
+    this.x = fx - (fx - this.x) * ns / this.s; this.y = fy - (fy - this.y) * ns / this.s;
+    this.s = ns; if (ns === 1) { this.x = 0; this.y = 0; }
+    this.clamp(); this.apply(anim);
+  },
+  down(e) {
+    e.preventDefault();
+    try { this.stage.setPointerCapture(e.pointerId); } catch (_) {}
+    this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    this.moved = this.pts.size > 1 ? true : false;
+    this.t0 = { x: this.x, y: this.y, p: { x: e.clientX, y: e.clientY } };
+    if (this.pts.size === 2) {
+      const [a, b] = [...this.pts.values()], [ox, oy] = this.centre();
+      const mx = (a.x + b.x) / 2 - ox, my = (a.y + b.y) / 2 - oy;
+      this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: this.s, qx: (mx - this.x) / this.s, qy: (my - this.y) / this.s };
+    }
+  },
+  move(e) {
+    if (!this.pts.has(e.pointerId)) return;
+    this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pts.size >= 2 && this.pinch) {
+      const [a, b] = [...this.pts.values()], [ox, oy] = this.centre();
+      const ns = Math.max(1, Math.min(5, this.pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / this.pinch.d));
+      const mx = (a.x + b.x) / 2 - ox, my = (a.y + b.y) / 2 - oy;
+      this.s = ns; this.x = mx - this.pinch.qx * ns; this.y = my - this.pinch.qy * ns;
+      this.clamp(); this.apply(false); return;
+    }
+    const dx = e.clientX - this.t0.p.x, dy = e.clientY - this.t0.p.y;
+    if (Math.abs(dx) + Math.abs(dy) > 6) this.moved = true;
+    if (!this.moved) return;
+    if (this.s > 1.01) { this.x = this.t0.x + dx; this.y = this.t0.y + dy; this.clamp(); this.apply(false); }
+    else if (e.pointerType !== "mouse") { this.img.style.transition = "none"; this.img.style.transform = `translateY(${dy}px)`; this.img.style.opacity = Math.max(.3, 1 - Math.abs(dy) / 400); }
+  },
+  up(e) {
+    if (!this.pts.has(e.pointerId)) return;
+    this.pts.delete(e.pointerId);
+    if (this.pts.size === 1) { const [p] = [...this.pts.values()]; this.t0 = { x: this.x, y: this.y, p }; this.pinch = null; return; }
+    if (this.pts.size) return;
+    const wasPinch = !!this.pinch; this.pinch = null; this.img.style.opacity = "";
+    if (wasPinch) { if (this.s < 1.05) this.zoomAt(1); return; }
+    const dy = e.clientY - this.t0.p.y;
+    if (this.s <= 1.01 && this.moved && e.pointerType !== "mouse") { if (Math.abs(dy) > 110) return this.close(); this.apply(true); return; }
+    if (this.moved) return;
+    if (e.pointerType === "mouse") { this.zoomAt(this.s > 1.01 ? 1 : 2.5, e.clientX, e.clientY); return; }
+    const now = Date.now();
+    if (now - (this.lastTap || 0) < 320) { this.lastTap = 0; this.zoomAt(this.s > 1.01 ? 1 : 2.5, e.clientX, e.clientY); }
+    else this.lastTap = now;
+  }
+};
+
+/* ---------------- Page: product ---------------- */
+function initProduct() {
+  const root = $("#pdp"); if (!root) return;
+  const p = byId(new URLSearchParams(location.search).get("id")) || PRODUCTS[0];
+  document.title = `${p.brand} ${p.name} · Rare Society`;
+  const cat = CATEGORIES[p.category], saving = p.retail ? Math.round((1 - p.price / p.retail) * 100) : null;
+  const inBag = Cart.items.includes(p.id), on = Compare.has(p.id);
+  // Three views of the photograph: the whole piece and two closer details.
+  const views = [{ z: 1, x: 50, y: 50, t: "The piece" }, { z: 1.8, x: 50, y: 40, t: "Detail" }, { z: 2.4, x: 60, y: 64, t: "Close-up" }];
+  const slide = (v, i) => `<button class="pdp-slide" data-lightbox="${p.id}" aria-label="Zoom photo, ${v.t}" style="--z:${v.z};--ox:${v.x}%;--oy:${v.y}%">${productArt(p, 1000, 1100, "(max-width: 860px) 100vw, 55vw")}</button>`;
+  const related = PRODUCTS.filter(x => x.category === p.category && x.id !== p.id).slice(0, 4);
+  root.innerHTML = `
+  <div class="container">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="shop.html">Shop</a><span>/</span><a href="shop.html?c=${p.category}">${cat.label}</a><span>/</span><b>${esc(p.brand)}</b></nav>
+    <div class="pdp">
+      <div class="pdp-gallery">
+        <div class="pdp-track">${views.map(slide).join("")}</div>
+        <span class="pdp-zoomhint">${ICON.zoom}Tap photo to zoom</span>
+        <div class="pdp-thumbs">${views.map((v, i) => `<button class="pdp-thumb${i ? "" : " on"}" data-go="${i}" aria-label="${v.t}" style="--z:${v.z};--ox:${v.x}%;--oy:${v.y}%"><img src="${imgUrl(p, 200, 220)}" alt=""></button>`).join("")}</div>
+      </div>
+      <div class="pdp-info">
+        <span class="eyebrow">${esc(p.brand)} · ${cat.label}</span>
+        <h1>${esc(p.name)}</h1>
+        <div class="pdp-price">${money(p.price)}${saving ? `<span class="muted">Est. retail ${money(p.retail)} · you save ${saving}%</span>` : `<span class="muted">Rare piece · priced on market value</span>`}</div>
+        <ul class="pdp-facts"><li><span>Condition</span>${p.condition}</li><li><span>Year</span>${p.year}</li><li><span>Reference</span>${p.id.toUpperCase()}</li></ul>
+        <button class="btn btn-gold btn-block pdp-add${inBag ? " added" : ""}" data-add="${p.id}">${inBag ? "In your bag" : "Add to bag"}</button>
+        <div class="pdp-row">
+          <button class="btn btn-outline qv-cmp${on ? " on" : ""}" data-compare="${p.id}">${on ? "Remove from compare" : "Add to compare"}</button>
+          <a class="btn btn-outline" href="contact.html">Book a viewing</a>
+        </div>
+        <div class="pdp-acc">
+          <details open><summary>Description</summary><p>${esc(p.details)}</p></details>
+          <details><summary>Authentication</summary><p>Inspected in person by our specialists in Kuwait City before listing: materials, stitching, hardware, serials and date codes. If we cannot verify a piece, we do not sell it.</p></details>
+          <details><summary>Delivery &amp; viewing</summary><p>Insured delivery across Kuwait, Saudi Arabia, the UAE, Qatar, Bahrain and Oman. Private viewings in Kuwait City by appointment.</p></details>
+          <details><summary>Selling a similar piece?</summary><p>Consign it with Rare Society. We evaluate, list and sell it for you, and you are paid once it sells. <a href="sell.html">Start here</a>.</p></details>
+        </div>
+      </div>
+    </div>
+  </div>
+  <section class="section pdp-related">
+    <div class="container">
+      <div class="section-head"><div><span class="eyebrow">More ${cat.label.toLowerCase()}</span><h2>You may also <em>like</em></h2></div><a href="shop.html?c=${p.category}" class="text-link">View all</a></div>
+      <div class="product-grid">${related.map(cardHTML).join("")}</div>
+    </div>
+  </section>
+  <div class="pdp-bar"><div><span class="eyebrow">${esc(p.brand)}</span><strong>${money(p.price)}</strong></div><button class="btn btn-gold${inBag ? " added" : ""}" data-add="${p.id}">${inBag ? "In your bag" : "Add to bag"}</button></div>`;
+  document.body.classList.add("has-pdpbar");
+  const track = $(".pdp-track"), thumbs = $$(".pdp-thumb");
+  const go = i => track.scrollTo({ left: track.clientWidth * i, behavior: reduceMotion ? "auto" : "smooth" });
+  thumbs.forEach(t => t.addEventListener("click", () => go(+t.dataset.go)));
+  track.addEventListener("scroll", () => { const i = Math.round(track.scrollLeft / track.clientWidth); thumbs.forEach((t, k) => t.classList.toggle("on", k === i)); }, { passive: true });
 }
 
 /* ---------------- Boot ---------------- */
 document.addEventListener("DOMContentLoaded", () => {
   injectChrome();
   renderCart(); renderCompareBar();
-  initHome(); initShop(); initSell(); initContact();
-  observeReveals(); if (innerWidth > 860) parallax(); initZoom();
+  initHome(); initShop(); initSell(); initContact(); initProduct();
+  observeReveals(); if (innerWidth > 860) parallax();
   requestAnimationFrame(() => document.body.classList.add("loaded"));
   window.addEventListener("storage", e => { if (e.key === CART_KEY) { Cart.items = JSON.parse(e.newValue || "[]"); renderCart(); } });
 });
