@@ -819,3 +819,26 @@ body.has-cmp .site-footer { padding-bottom: 120px; }
   .cmp-sticky img { width: 28px; height: 28px; object-fit: cover; flex: none; }
   [data-theme="dark"] .cmp-sticky { background: #12100d; }
 }
+
+/* ============================================================
+   v8 · Logo in black and white only; white homepage by default
+   ============================================================ */
+[data-theme="dark"] .mono-ink { filter: invert(1); }
+html:not([data-theme="dark"]) .hero { background: #fff; color: var(--ink); }
+html:not([data-theme="dark"]) .hero-bg { background:
+  radial-gradient(ellipse 55% 55% at 80% 40%, rgba(198, 161, 91, .10), transparent 70%),
+  radial-gradient(ellipse 50% 60% at 0% 100%, rgba(15, 61, 50, .05), transparent 70%),
+  #fff; }
+html:not([data-theme="dark"]) .hero-mono { opacity: .06; }
+html:not([data-theme="dark"]) .hero .lead { color: #4a453e; }
+html:not([data-theme="dark"]) .hero .eyebrow { color: var(--gold); }
+html:not([data-theme="dark"]) .hero em { --em-grad: linear-gradient(115deg, #6f4f1c 0%, #a8823c 30%, #cfa95e 50%, #9a7431 70%, #7a5a24 100%); }
+html:not([data-theme="dark"]) .hero .btn-light { --b: var(--ink); color: var(--ink); border-color: var(--ink); }
+html:not([data-theme="dark"]) .hero .btn-light:hover { color: #fff !important; }
+html:not([data-theme="dark"]) .hero-meta .container { color: var(--stone); }
+html:not([data-theme="dark"]) body[data-hero] .site-header { color: var(--ink); }
+html:not([data-theme="dark"]) body[data-hero] .brand-mark--light { display: none; }
+html:not([data-theme="dark"]) body[data-hero] .brand-mark--dark { display: block; }
+html:not([data-theme="dark"]) body[data-hero] .site-header:not(.scrolled) { background: transparent; box-shadow: none; }
+html:not([data-theme="dark"]) body[data-hero]:not(.menu-open) .site-header.scrolled { background: rgba(255, 255, 255, .94); }
+html:not([data-theme="dark"]) .marquee { border-top-color: rgba(198, 161, 91, .25); }

@@ -50,7 +50,7 @@ function injectChrome() {
     <header class="site-header">
       <div class="container header-inner">
         <a href="index.html" class="brand" aria-label="Rare Society home">
-          <img src="assets/logo/rare-society-monogram-ivory.svg" alt="" class="brand-mark brand-mark--light">
+          <img src="assets/logo/rare-society-monogram-white.svg" alt="" class="brand-mark brand-mark--light">
           <img src="assets/logo/rare-society-monogram-black.svg" alt="" class="brand-mark brand-mark--dark">
           <span class="brand-word">Rare Society</span>
         </a>
@@ -98,7 +98,7 @@ function injectChrome() {
     <footer class="site-footer">
       <div class="container footer-grid">
         <div>
-          <img src="assets/logo/rare-society-logo-ivory.svg" alt="Rare Society: Timeless. Curated. Unique." class="footer-logo">
+          <img src="assets/logo/rare-society-logo-white.svg" alt="Rare Society: Timeless. Curated. Unique." class="footer-logo">
         </div>
         <div>
           <h4>Explore</h4>
@@ -252,7 +252,7 @@ function renderCart() {
       <button class="link-btn" data-remove="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button>
     </div>`;
   }).join("") : `<div class="cart-empty">
-      <img src="assets/logo/rare-society-monogram-gold.svg" alt="" width="64">
+      <img src="assets/logo/rare-society-monogram-black.svg" class="mono-ink" alt="" width="64">
       <p>Your bag is empty.</p>
       <a href="shop.html" class="btn btn-outline">Discover the collection</a>
     </div>`;
@@ -265,7 +265,7 @@ function demoCheckout() {
   openModal(`
     <button class="modal-close icon-btn" aria-label="Close">✕</button>
     <div class="modal-centre">
-      <img src="assets/logo/rare-society-monogram-gold.svg" alt="" width="70">
+      <img src="assets/logo/rare-society-monogram-black.svg" class="mono-ink" alt="" width="70">
       <h2>Reservation request received</h2>
       <p class="lead">Thank you. A Rare Society concierge will contact you shortly to confirm availability, share authentication paperwork and arrange a private viewing or insured delivery.</p>
       <div class="summary-box">
@@ -432,7 +432,7 @@ function initSell() {
     openModal(`
       <button class="modal-close icon-btn" aria-label="Close">✕</button>
       <div class="modal-centre">
-        <img src="assets/logo/rare-society-monogram-gold.svg" alt="" width="70">
+        <img src="assets/logo/rare-society-monogram-black.svg" class="mono-ink" alt="" width="70">
         <h2>Thank you, ${esc(d.name.split(" ")[0])}</h2>
         <p class="lead">Your ${esc(d.brand)} ${esc(d.category.toLowerCase())} submission has been received. A concierge will contact you within 24 hours to arrange an evaluation.</p>
         <div class="summary-box"><div><span>Submission</span><strong>${ref}</strong></div><div><span>Next step</span><strong>Evaluation</strong></div></div>
@@ -447,7 +447,7 @@ function initContact() {
   const form = $("#contact-form"); if (!form) return;
   form.addEventListener("submit", e => {
     e.preventDefault(); if (!validate(form)) return;
-    form.innerHTML = `<div class="form-done"><img src="assets/logo/rare-society-monogram-gold.svg" alt="" width="56"><h3>Message received</h3><p>Our concierge will reply within one business day.</p></div>`;
+    form.innerHTML = `<div class="form-done"><img src="assets/logo/rare-society-monogram-black.svg" class="mono-ink" alt="" width="56"><h3>Message received</h3><p>Our concierge will reply within one business day.</p></div>`;
   });
 }
 
