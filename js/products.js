@@ -57,10 +57,11 @@ const CATEGORIES = {
 
 /* Photo for a product, served from the Unsplash CDN at the size needed. */
 function imgUrl(p, w = 700, h = 760) {
-  return `https://images.unsplash.com/photo-${p.img}?w=${w}&h=${h}&fit=crop&crop=entropy&auto=format&q=80`;
+  return `https://images.unsplash.com/photo-${p.img}?w=${w}&h=${h}&fit=crop&crop=entropy&auto=format&q=72`;
 }
-function productArt(p, w, h) {
-  return `<img src="${imgUrl(p, w, h)}" alt="${esc(p.brand)} ${esc(p.name)}" loading="lazy" decoding="async" onload="this.classList.add('ready');this.closest('.card-media,.cat-tile')?.classList.add('loaded')" onerror="this.classList.add('ready')">`;
+function productArt(p, w = 700, h = 760, sizes = "(max-width: 560px) 50vw, (max-width: 1080px) 50vw, 25vw") {
+  const r = h / w, set = [360, 560, 760].filter(x => x <= w * 1.1).map(x => `${imgUrl(p, x, Math.round(x * r))} ${x}w`).join(", ");
+  return `<img src="${imgUrl(p, w, h)}" srcset="${set}" sizes="${sizes}" alt="${esc(p.brand)} ${esc(p.name)}" loading="lazy" decoding="async" onload="this.classList.add('ready');this.closest('.card-media,.cat-tile')?.classList.add('loaded')" onerror="this.classList.add('ready')">`;
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch])); }
 

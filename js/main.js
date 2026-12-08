@@ -236,7 +236,7 @@ function renderCart() {
   wrap.innerHTML = count ? Cart.items.map(id => {
     const p = byId(id); if (!p) return "";
     return `<div class="cart-item">
-      <div class="cart-thumb">${productArt(p, 200, 220)}</div>
+      <div class="cart-thumb">${productArt(p, 200, 220, "80px")}</div>
       <div class="cart-info">
         <span class="eyebrow">${esc(p.brand)}</span>
         <p>${esc(p.name)}</p>
@@ -290,7 +290,7 @@ function quickView(id) {
   openModal(`
     <button class="modal-close icon-btn" aria-label="Close">✕</button>
     <div class="qv">
-      <div class="qv-art">${productArt(p, 900, 1000)}</div>
+      <div class="qv-art" data-zoom="${p.id}">${productArt(p, 900, 1000, "(max-width: 860px) 100vw, 50vw")}<span class="zoom-hint"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg>Tap to zoom</span></div>
       <div class="qv-info">
         <span class="eyebrow">${esc(p.brand)} · ${CATEGORIES[p.category].label}</span>
         <h2>${esc(p.name)}</h2>
@@ -335,7 +335,7 @@ function initHome() {
   if (grid) { grid.innerHTML = PRODUCTS.filter(p => p.featured).slice(0, 8).map(cardHTML).join(""); }
   $$(".cat-tile").forEach(t => {
     const c = t.dataset.cat, p = PRODUCTS.find(x => x.category === c && x.featured) || PRODUCTS.find(x => x.category === c);
-    const holder = $(".cat-art", t); if (holder) holder.innerHTML = productArt(p, 700, 1000);
+    const holder = $(".cat-art", t); if (holder) holder.innerHTML = productArt(p, 700, 1000, "(max-width: 1080px) 50vw, 25vw");
     const n = $(".cat-count", t); if (n) n.textContent = PRODUCTS.filter(x => x.category === c).length + " pieces";
   });
   // count-up stats
@@ -535,7 +535,7 @@ function openCompare() {
       <span class="eyebrow">Side by side</span>
       <h2>Compare pieces</h2>
       <div class="scroll"><table class="cmp-table" style="--n:${items.length}">
-        <thead><tr><th></th>${items.map(p => `<th scope="col"><div class="cmp-img">${productArt(p, 500, 540)}</div><span class="eyebrow">${esc(p.brand)}</span><h3>${esc(p.name)}</h3><button class="link-btn" data-compare="${p.id}">Remove</button></th>`).join("")}</tr></thead>
+        <thead><tr><th></th>${items.map(p => `<th scope="col"><div class="cmp-img">${productArt(p, 500, 540, "220px")}</div><span class="eyebrow">${esc(p.brand)}</span><h3>${esc(p.name)}</h3><button class="link-btn" data-compare="${p.id}">Remove</button></th>`).join("")}</tr></thead>
         <tbody>
           ${row("Price", p => `<strong class="cmp-price">${money(p.price)}</strong>${p.price === best ? ` <span class="cmp-tag">Best price</span>` : ""}`)}
           ${row("Est. retail", p => p.retail ? money(p.retail) : "Not available")}
@@ -551,12 +551,36 @@ function openCompare() {
     </div>`);
 }
 
+/* ---------------- Photo zoom (quick view) ---------------- */
+function initZoom() {
+  const setOrigin = (box, x, y) => {
+    const r = box.getBoundingClientRect(), img = box.querySelector("img");
+    img.style.transformOrigin = `${Math.max(0, Math.min(100, (x - r.left) / r.width * 100))}% ${Math.max(0, Math.min(100, (y - r.top) / r.height * 100))}%`;
+  };
+  const sharpen = box => {
+    const img = box.querySelector("img"), p = byId(box.dataset.zoom);
+    if (p && !img.dataset.hi) { img.dataset.hi = 1; img.srcset = ""; img.src = imgUrl(p, 1600, 1780); }
+  };
+  document.addEventListener("click", e => {
+    const box = e.target.closest(".qv-art"); if (!box) return;
+    const on = box.classList.toggle("zoomed");
+    if (on) { sharpen(box); setOrigin(box, e.clientX, e.clientY); }
+  });
+  document.addEventListener("mousemove", e => {
+    const box = e.target.closest(".qv-art.zoomed"); if (box) setOrigin(box, e.clientX, e.clientY);
+  });
+  document.addEventListener("touchmove", e => {
+    const box = e.target.closest(".qv-art.zoomed"); if (!box || e.touches.length > 1) return;
+    e.preventDefault(); setOrigin(box, e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: false });
+}
+
 /* ---------------- Boot ---------------- */
 document.addEventListener("DOMContentLoaded", () => {
   injectChrome();
   renderCart(); renderCompareBar();
   initHome(); initShop(); initSell(); initContact();
-  observeReveals(); parallax();
+  observeReveals(); if (innerWidth > 860) parallax(); initZoom();
   requestAnimationFrame(() => document.body.classList.add("loaded"));
   window.addEventListener("storage", e => { if (e.key === CART_KEY) { Cart.items = JSON.parse(e.newValue || "[]"); renderCart(); } });
 });
