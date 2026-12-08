@@ -5,7 +5,7 @@ Built with plain **HTML, CSS and JavaScript** (no frameworks, no build step).
 
 > **University project / demo only.** All listings are fictional, prices are illustrative, and there is
 > no real checkout: no orders are placed and no payments are taken. Brand names are used as text to
-> describe items; no affiliation with any brand is implied. Product images are original illustrations.
+> describe items; no affiliation with any brand is implied. Product photos come from Unsplash (Unsplash License).
 
 ## Pages
 | Page | What it shows |
@@ -25,7 +25,7 @@ Built with plain **HTML, CSS and JavaScript** (no frameworks, no build step).
 ## Files
 ```
 css/style.css        all styling (colour tokens at the top)
-js/products.js       demo catalogue (prices in KWD) + SVG product illustrations
+js/products.js       catalogue (prices in KWD), photo IDs and currency rates
 js/main.js           header, cart, shop filters, forms, animations
 assets/logo/         logo files used by the site
 logo/svg, logo/png   clean logo exports: black, white, ivory, gold; full lockup and monogram
@@ -37,4 +37,4 @@ Open `index.html` in a browser, or serve the folder: `python3 -m http.server`.
 ## Editing products
 Add or change items in `js/products.js`. Each item has `brand`, `name`, `category`
 (`handbags`, `watches`, `jewellery`, `accessories`), `price` in KWD, `condition`, `year`,
-and an `art` object that picks the illustration style and colours.
+and `img`, the Unsplash photo ID (the part after `photo-` in an images.unsplash.com URL).
