@@ -5,7 +5,12 @@
    ============================================================ */
 
 const CART_KEY = "rs-bag";
-const fmt = n => "KWD " + n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 3 });
+const CUR_KEY = "rs-currency";
+let CUR = CURRENCIES[localStorage.getItem(CUR_KEY)] ? localStorage.getItem(CUR_KEY) : "KWD";
+const fmt = n => CUR + " " + Math.round(n * CURRENCIES[CUR].rate).toLocaleString("en-US");
+const fmtKWD = n => "KWD " + Math.round(n).toLocaleString("en-US");
+const money = n => `<span class="money" data-kwd="${n}">${fmt(n)}</span>`;
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const byId = id => PRODUCTS.find(p => p.id === id);
@@ -14,15 +19,25 @@ const byId = id => PRODUCTS.find(p => p.id === id);
 const Cart = {
   items: JSON.parse(localStorage.getItem(CART_KEY) || "[]"),
   save() { localStorage.setItem(CART_KEY, JSON.stringify(this.items)); renderCart(); },
-  add(id) {
+  async add(id, btn) {
     // Pre-owned pieces are one of a kind, so quantity is always 1.
     if (this.items.includes(id)) { toast("This piece is already in your bag"); openCart(); return; }
-    this.items.push(id); this.save();
+    this.items.push(id);
+    localStorage.setItem(CART_KEY, JSON.stringify(this.items));
+    markInBag(id);
+    const img = btn?.closest(".product-card")?.querySelector(".card-media img") || btn?.closest(".qv")?.querySelector(".qv-art img");
+    await flyToBag(img);
+    renderCart(); bumpCount();
     const p = byId(id); toast(`${p.brand} ${p.name} added to your bag`);
-    bumpCount();
   },
-  remove(id) { this.items = this.items.filter(i => i !== id); this.save(); },
-  clear() { this.items = []; this.save(); },
+  remove(id) {
+    this.items = this.items.filter(i => i !== id); this.save();
+    $$(`[data-add="${id}"]`).forEach(b => { b.classList.remove("added"); b.textContent = "Add to bag"; });
+  },
+  clear() {
+    this.items = []; this.save();
+    $$("[data-add].added").forEach(b => { b.classList.remove("added"); b.textContent = "Add to bag"; });
+  },
   total() { return this.items.reduce((s, id) => s + (byId(id)?.price || 0), 0); }
 };
 
@@ -43,6 +58,7 @@ function injectChrome() {
           ${nav.map(([h, l, k]) => `<a href="${h}" class="${k === page ? "active" : ""}">${l}</a>`).join("")}
         </nav>
         <div class="header-actions">
+          ${currencySelect()}
           <button class="icon-btn cart-btn" aria-label="Open shopping bag">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5 8h14l-1 13H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
             <span class="cart-count">0</span>
@@ -55,6 +71,7 @@ function injectChrome() {
     </header>
     <div class="mobile-nav" aria-hidden="true">
       ${nav.map(([h, l]) => `<a href="${h}">${l}</a>`).join("")}
+      ${currencySelect("cur-mobile")}
     </div>
     <aside class="cart-drawer" aria-label="Shopping bag" aria-hidden="true">
       <div class="cart-head"><h3>Your Bag</h3><button class="icon-btn cart-close" aria-label="Close bag">✕</button></div>
@@ -93,13 +110,14 @@ function injectChrome() {
       </div>
       <div class="container footer-bottom">
         <span>© ${new Date().getFullYear()} Rare Society · Kuwait &amp; GCC</span>
-        <span>Concept website created as a university project. Listings are illustrative. Brand names describe items only; no affiliation is implied.</span>
+        <span>Concept website created as a university project. Listings are illustrative. Brand names describe items only; no affiliation is implied. Photography via <a href="https://unsplash.com" target="_blank" rel="noopener" style="display:inline">Unsplash</a>.</span>
       </div>
     </footer>
     <div class="modal" aria-hidden="true" role="dialog" aria-modal="true"><div class="modal-card"></div></div>
   `);
 
   $(".cart-btn").addEventListener("click", openCart);
+  $$(".cur-select").forEach(s => s.addEventListener("change", e => setCurrency(e.target.value)));
   $(".cart-close").addEventListener("click", closeAll);
   $(".scrim").addEventListener("click", closeAll);
   $(".clear-cart").addEventListener("click", () => Cart.clear());
@@ -115,7 +133,7 @@ function injectChrome() {
   // Delegated add-to-cart / quick view
   document.addEventListener("click", e => {
     const add = e.target.closest("[data-add]");
-    if (add) { e.preventDefault(); Cart.add(add.dataset.add); }
+    if (add) { e.preventDefault(); Cart.add(add.dataset.add, add); }
     const view = e.target.closest("[data-view]");
     if (view && !add) { e.preventDefault(); quickView(view.dataset.view); }
     const rm = e.target.closest("[data-remove]");
@@ -138,7 +156,66 @@ function closeAll() {
   $(".mobile-nav")?.setAttribute("aria-hidden", "true");
 }
 function bumpCount() {
-  const c = $(".cart-count"); c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump");
+  const c = $(".cart-count"), b = $(".cart-btn");
+  [c, b].forEach(el => { el.classList.remove("bump", "shake"); void el.offsetWidth; });
+  c.classList.add("bump"); b.classList.add("shake");
+  const ring = document.createElement("span"); ring.className = "bag-ring"; b.appendChild(ring);
+  ring.addEventListener("animationend", () => ring.remove());
+}
+
+/* Photo lifts off the card, arcs up and drops into the bag icon. */
+function flyToBag(img) {
+  const target = $(".cart-btn");
+  if (!img || !target || reduceMotion || !img.animate) return Promise.resolve();
+  const r = img.getBoundingClientRect(), t = target.getBoundingClientRect();
+  const size = Math.min(r.width, r.height, 260);
+  const x0 = r.left + r.width / 2 - size / 2, y0 = r.top + r.height / 2 - size / 2;
+  const dx = t.left + t.width / 2 - (x0 + size / 2), dy = t.top + t.height / 2 - (y0 + size / 2);
+  const fly = document.createElement("div");
+  fly.className = "fly-img";
+  fly.style.cssText = `left:${x0}px;top:${y0}px;width:${size}px;height:${size}px;background-image:url("${img.currentSrc || img.src}")`;
+  document.body.appendChild(fly);
+  const peakY = y0 + dy * .45;
+  const lift = Math.max(0, Math.min(180, Math.abs(dy) * 0.5 + 80, peakY - 20));
+  const anim = fly.animate([
+    { transform: "translate(0,0) scale(1) rotate(0deg)", borderRadius: "2px", opacity: 1, boxShadow: "0 20px 50px rgba(0,0,0,.25)" },
+    { transform: "translate(0,-14px) scale(1.06) rotate(-2deg)", borderRadius: "6px", opacity: 1, offset: .15 },
+    { transform: `translate(${dx * .45}px,${dy * .45 - lift}px) scale(.5) rotate(-10deg)`, borderRadius: "30%", opacity: 1, offset: .55 },
+    { transform: `translate(${dx}px,${dy}px) scale(.08) rotate(8deg)`, borderRadius: "50%", opacity: .4, boxShadow: "0 0 0 rgba(0,0,0,0)" }
+  ], { duration: 1000, easing: "cubic-bezier(.55,0,.25,1)", fill: "forwards" });
+  // trailing sparkles
+  const sparks = setInterval(() => {
+    const b = fly.getBoundingClientRect(); if (!b.width) return;
+    const s = document.createElement("i"); s.className = "spark"; s.style.setProperty("--r", Math.random());
+    s.style.left = b.left + b.width / 2 + "px"; s.style.top = b.top + b.height / 2 + "px";
+    document.body.appendChild(s); s.addEventListener("animationend", () => s.remove());
+  }, 55);
+  return anim.finished.then(() => { clearInterval(sparks); fly.remove(); });
+}
+function markInBag(id) {
+  $$(`[data-add="${id}"]`).forEach(b => {
+    b.classList.add("added");
+    if (b.classList.contains("add-btn")) b.innerHTML = `<span class="tick">✓</span> In your bag`;
+    else b.textContent = "In your bag";
+  });
+}
+
+/* ---------------- Currency ---------------- */
+function currencySelect(extra = "") {
+  return `<label class="cur ${extra}"><span class="sr-only">Currency</span><select class="cur-select" aria-label="Currency">
+    ${Object.entries(CURRENCIES).map(([k, v]) => `<option value="${k}" ${k === CUR ? "selected" : ""}>${k}</option>`).join("")}
+  </select></label>`;
+}
+function setCurrency(code) {
+  if (!CURRENCIES[code]) return;
+  CUR = code; localStorage.setItem(CUR_KEY, code);
+  $$(".cur-select").forEach(s => s.value = code);
+  $$(".money").forEach(el => {
+    el.classList.remove("flip"); void el.offsetWidth;
+    el.textContent = fmt(+el.dataset.kwd); el.classList.add("flip");
+  });
+  renderCart();
+  toast(`Prices now shown in ${CURRENCIES[code].name}${code === "KWD" ? "" : " (approximate)"}`);
 }
 
 function renderCart() {
@@ -152,12 +229,12 @@ function renderCart() {
   wrap.innerHTML = count ? Cart.items.map(id => {
     const p = byId(id); if (!p) return "";
     return `<div class="cart-item">
-      <div class="cart-thumb">${productArt(p)}</div>
+      <div class="cart-thumb">${productArt(p, 200, 220)}</div>
       <div class="cart-info">
         <span class="eyebrow">${esc(p.brand)}</span>
         <p>${esc(p.name)}</p>
         <span class="muted">${p.condition} · ${p.year}</span>
-        <strong>${fmt(p.price)}</strong>
+        <strong>${money(p.price)}</strong>
       </div>
       <button class="link-btn" data-remove="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button>
     </div>`;
@@ -206,11 +283,11 @@ function quickView(id) {
   openModal(`
     <button class="modal-close icon-btn" aria-label="Close">✕</button>
     <div class="qv">
-      <div class="qv-art">${productArt(p)}</div>
+      <div class="qv-art">${productArt(p, 900, 1000)}</div>
       <div class="qv-info">
         <span class="eyebrow">${esc(p.brand)} · ${CATEGORIES[p.category].label}</span>
         <h2>${esc(p.name)}</h2>
-        <div class="qv-price">${fmt(p.price)} ${saving ? `<span class="muted">Est. retail ${fmt(p.retail)} · save ${saving}%</span>` : `<span class="muted">Rare piece · price on market value</span>`}</div>
+        <div class="qv-price">${money(p.price)} ${saving ? `<span class="muted">Est. retail ${money(p.retail)} · save ${saving}%</span>` : `<span class="muted">Rare piece · price on market value</span>`}</div>
         <p>${esc(p.details)}</p>
         <dl class="specs">
           <div><dt>Condition</dt><dd>${p.condition}</dd></div>
@@ -218,7 +295,7 @@ function quickView(id) {
           <div><dt>Reference</dt><dd>${p.id.toUpperCase()}</dd></div>
           <div><dt>Authenticated</dt><dd>Yes, in-house</dd></div>
         </dl>
-        <button class="btn btn-gold btn-block" data-add="${p.id}">Add to bag</button>
+        ${Cart.items.includes(p.id) ? `<button class="btn btn-gold btn-block added" data-add="${p.id}">In your bag</button>` : `<button class="btn btn-gold btn-block" data-add="${p.id}">Add to bag</button>`}
         <p class="fine">Insured delivery across Kuwait and the GCC · Private viewing on request</p>
       </div>
     </div>`);
@@ -236,8 +313,8 @@ function cardHTML(p, i = 0) {
       <span class="eyebrow">${esc(p.brand)}</span>
       <h3><a href="#" data-view="${p.id}">${esc(p.name)}</a></h3>
       <div class="card-foot">
-        <span class="price">${fmt(p.price)}</span>
-        <button class="add-btn" data-add="${p.id}" aria-label="Add ${esc(p.name)} to bag">Add to bag</button>
+        <span class="price">${money(p.price)}</span>
+        <button class="add-btn${Cart.items.includes(p.id) ? " added" : ""}" data-add="${p.id}" aria-label="Add ${esc(p.name)} to bag">${Cart.items.includes(p.id) ? `<span class="tick">✓</span> In your bag` : "Add to bag"}</button>
       </div>
     </div>
   </article>`;
@@ -249,7 +326,7 @@ function initHome() {
   if (grid) { grid.innerHTML = PRODUCTS.filter(p => p.featured).slice(0, 8).map(cardHTML).join(""); }
   $$(".cat-tile").forEach(t => {
     const c = t.dataset.cat, p = PRODUCTS.find(x => x.category === c && x.featured) || PRODUCTS.find(x => x.category === c);
-    const holder = $(".cat-art", t); if (holder) holder.innerHTML = productArt(p);
+    const holder = $(".cat-art", t); if (holder) holder.innerHTML = productArt(p, 700, 1000);
     const n = $(".cat-count", t); if (n) n.textContent = PRODUCTS.filter(x => x.category === c).length + " pieces";
   });
   // count-up stats
@@ -310,8 +387,8 @@ function initSell() {
       const v = Math.max(0, +calc.value || 0);
       const rate = v >= 5000 ? .15 : v >= 1000 ? .20 : .25;
       $("#calc-rate").textContent = Math.round(rate * 100) + "%";
-      $("#calc-fee").textContent = fmt(Math.round(v * rate));
-      $("#calc-you").textContent = fmt(Math.round(v * (1 - rate)));
+      $("#calc-fee").textContent = fmtKWD(v * rate);
+      $("#calc-you").textContent = fmtKWD(v * (1 - rate));
     };
     calc.addEventListener("input", out); out();
   }
